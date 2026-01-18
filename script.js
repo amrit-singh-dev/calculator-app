@@ -1,108 +1,79 @@
-const display = document.getElementById("display");
-const buttons = document.querySelectorAll(".buttons button");
-const themeToggle = document.getElementById("themeToggle");
-const soundToggle = document.getElementById("soundToggle");
-const backspaceBtn = document.getElementById("backspace");
-const clearBtn = document.getElementById("clear");
+let display = document.getElementById("display");
+let buttons = document.querySelectorAll(".buttons button");
 
-let currentInput = "";
-let soundEnabled = true;
-const clickSound = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_8dcd687017.mp3?filename=click-124467.mp3");
-
-function updateDisplay() {
-  display.value = currentInput || "0";
-}
-
-function canAddDecimal() {
-  const parts = currentInput.split(/[\+\-\*\/]/);
-  const lastNumber = parts[parts.length - 1];
-  return !lastNumber.includes(".");
-}
+let input = "";
 
 function isOperator(char) {
-  return ["+", "-", "*", "/"].includes(char);
+  return char === "+" || char === "-" || char === "*" || char === "/";
 }
 
-function calculate() {
-  try {
-    if (currentInput.trim() === "") return;
-    const result = eval(currentInput);
-    currentInput = result.toString();
-    updateDisplay();
-  } catch {
-    display.value = "Error";
-    currentInput = "";
-  }
-}
+for (let i = 0; i < buttons.length; i++) {
+  buttons[i].addEventListener("click", function () {
+    let value = buttons[i].innerText;
+    let lastChar = input.slice(-1);
 
-function handleInput(value) {
-  const lastChar = currentInput.slice(-1);
-
-  if (soundEnabled) clickSound.play();
-
-  if (value === "C") {
-    currentInput = "";
-  } else if (value === "=") {
-    calculate();
-    return;
-  } else if (value === ".") {
-    if (canAddDecimal()) currentInput += value;
-  } else if (isOperator(value)) {
-    if (currentInput === "") return;
-    if (isOperator(lastChar)) {
-      currentInput = currentInput.slice(0, -1) + value;
-    } else {
-      currentInput += value;
+    if (value === "C") {
+      input = "";
+      display.value = "0";
+      return;
     }
-  } else {
-    currentInput += value;
-  }
 
-  updateDisplay();
+    if (value === "⌫") {
+      input = input.slice(0, -1);
+      display.value = input === "" ? "0" : input;
+      return;
+    }
+
+    if (value === "=") {
+      try {
+        input = eval(input).toString();
+        display.value = input;
+      } catch {
+        display.value = "Error";
+        input = "";
+      }
+      return;
+    }
+
+    if (input === "" && (value === "0" || value === "00")) {
+      return;
+    }
+
+    if (isOperator(value)) {
+      if (input === "") return;
+
+      if (isOperator(lastChar)) {
+        input = input.slice(0, -1) + value;
+      } else {
+        input += value;
+      }
+
+      display.value = input;
+      return;
+    }
+
+    if (value === ".") {
+      let parts = input.split(/[\+\-\*\/]/);
+      let lastNumber = parts[parts.length - 1];
+
+      if (lastNumber.includes(".")) return;
+
+      if (input === "") {
+        input = "0.";
+      } else {
+        input += ".";
+      }
+
+      display.value = input;
+      return;
+    }
+
+    if (input === "0") {
+      input = value;
+    } else {
+      input += value;
+    }
+
+    display.value = input;
+  });
 }
-
-buttons.forEach((button) => {
-  button.addEventListener("click", () => handleInput(button.textContent));
-});
-
-backspaceBtn.addEventListener("click", () => {
-  currentInput = currentInput.slice(0, -1);
-  updateDisplay();
-  if (soundEnabled) clickSound.play();
-});
-
-clearBtn.addEventListener("click", () => {
-  currentInput = "";
-  updateDisplay();
-  if (soundEnabled) clickSound.play();
-});
-
-themeToggle.addEventListener("click", () => {
-  document.body.classList.toggle("light");
-  themeToggle.textContent =
-    document.body.classList.contains("light") ? "🌞" : "🌗";
-  if (soundEnabled) clickSound.play();
-});
-
-soundToggle.addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-  soundToggle.textContent = soundEnabled ? "🔊" : "🔈";
-});
-
-document.addEventListener("keydown", (event) => {
-  const key = event.key;
-
-  if (!isNaN(key) || key === ".") {
-    handleInput(key);
-  } else if (isOperator(key)) {
-    handleInput(key);
-  } else if (key === "Enter") {
-    calculate();
-  } else if (key === "Backspace") {
-    currentInput = currentInput.slice(0, -1);
-    updateDisplay();
-  } else if (key.toLowerCase() === "c") {
-    currentInput = "";
-    updateDisplay();
-  }
-});
